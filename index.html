@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LinkVault — Painel Pessoal de Links e Senhas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bg: '#0b1113',
+            surface: '#0d1417',
+            card: '#111a1e',
+            border: '#1f2e34',
+            accent: '#2dd4bf',
+            'accent-hover': '#14b8a6',
+            txt: '#e2e8f0',
+            muted: '#94a3b8'
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #0b1113;
+      color: #e2e8f0;
+      background-image:
+        radial-gradient(circle at 15% 10%, rgba(45, 212, 191, 0.06), transparent 35%),
+        radial-gradient(circle at 85% 90%, rgba(45, 212, 191, 0.05), transparent 35%);
+      min-height: 100vh;
+    }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d1417;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #1f2e34;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #2dd4bf66;
+    }
+    /* Range slider styling */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #1f2e34;
+      border-radius: 9999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2dd4bf;
+      cursor: pointer;
+      border: 2px solid #0b1113;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.25);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.1);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #2dd4bf;
+      cursor: pointer;
+      border: 2px solid #0b1113;
+      box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.25);
+    }
+    /* Subtle fade animation for tab panels */
+    .tab-panel {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* Toast animation */
+    @keyframes toastIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.96); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .toast-enter {
+      animation: toastIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-accent/25 selection:text-accent">
+  <div class="min-h-screen flex flex-col">
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md border-b border-border">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-accent/10 border border-accent/30 flex items-center justify-center text-accent shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-tight text-txt leading-tight">
+              Link<span class="text-accent">Vault</span>
+            </h1>
+            <p class="text-xs text-muted">Painel pessoal de links, senhas e cofre</p>
+          </div>
+        </div>
+
+        <!-- Navigation Tabs -->
+        <nav class="flex items-center gap-1.5 bg-bg p-1 rounded-xl border border-border overflow-x-auto" aria-label="Navegação principal">
+          <button
+            data-tab="links"
+            class="tab-btn flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+            </svg>
+            Meus Links
+          </button>
+          <button
+            data-tab="generator"
+            class="tab-btn flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+            Gerador de Senhas
+          </button>
+          <button
+            data-tab="vault"
+            class="tab-btn flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap transition-all cursor-pointer"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            Cofre (Demo)
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+      <!-- ==================== TAB 1: MEUS LINKS ==================== -->
+      <section id="tab-links" class="tab-panel space-y-6">
+        <!-- Quick Add Link Form -->
+        <div class="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-lg shadow-black/20">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base sm:text-lg font-semibold text-txt flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-accent"></span>
+              Adicionar novo link
+            </h2>
+            <span id="links-count" class="text-xs font-mono text-muted bg-bg px-2.5 py-1 rounded-md border border-border">0 links</span>
+          </div>
+
+          <form id="link-form" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-3">
+              <label for="link-title" class="block text-xs text-muted mb-1.5">Título</label>
+              <input
+                id="link-title"
+                type="text"
+                required
+                placeholder="Ex: Documentação MDN"
+                class="w-full bg-bg border border-border rounded-xl px-3.5 py-2.5 text-sm text-txt placeholder-muted/60 focus:outline-none focus:border-accent transition-colors"
+              />
+            </div>
+
+            <div class="md:col-span-4">
+              <label for="link-url" class="block text-xs text-muted mb-1.5">URL</label>
+              <input
+                id="link-url"
+                type="url"
+                required
+                placeholder="https://developer.mozilla.org"
+                class="w-full bg-bg border border-border rounded-xl px-3.5 py-2.5 text-sm text-txt placeholder-muted/60 focus:outline-none focus:border-accent transition-colors font-mono"
+              />
+            </div>
+
+            <div class="md:col-span-2">
+              <label for="link-category" class="block text-xs text-muted mb-1.5">Categoria</label>
+              <select
+                id="link-category"
+                class="w-full bg-bg border border-border rounded-xl px-3 py-2.5 text-sm text-txt focus:outline-none focus:border-accent transition-colors"
+              >
+                <option value="Estudo">Estudo</option>
+                <option value="Trabalho">Trabalho</option>
+                <option value="Ferramentas">Ferramentas</option>
+                <option value="Lazer">Lazer</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label for="link-tag" class="block text-xs text-muted mb-1.5">Cor da tag</label>
+              <select
+                id="link-tag"
+                class="w-full bg-bg border border-border rounded-xl px-3 py-2.5 text-sm text-txt focus:outline-none focus:border-accent transition-colors"
+              >
+                <option value="teal">Turquesa</option>
+                <option value="blue">Azul</option>
+                <option value="amber">Âmbar</option>
+                <option value="rose">Rosa</option>
+                <option value="violet">Violeta</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-1 flex items-end">
+              <button
+                type="submit"
+                class="w-full bg-accent hover:bg-accent-hover text-bg font-semibold text-sm py-2.5 px-3 rounded-xl transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+                title="Salvar link"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span class="md:hidden">Salvar</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Search & Category Filters -->
+        <div class="flex flex-col md:flex-row gap-3 md:items-center md:justify-between">
+          <div class="relative flex-1 max-w-md">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              id="link-search"
+              type="text"
+              placeholder="Buscar por título, URL ou categoria..."
+              class="w-full bg-card border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-txt placeholder-muted/60 focus:outline-none focus:border-accent transition-colors"
+            />
+          </div>
+
+          <div id="category-filters" class="flex flex-wrap items-center gap-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Links Grid -->
+        <div id="links-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: GERADOR DE SENHAS ==================== -->
+      <section id="tab-generator" class="tab-panel hidden">
+        <div class="max-w-2xl mx-auto bg-card border border-border rounded-2xl p-6 sm:p-8 shadow-lg shadow-black/20 space-y-6">
+          <div>
+            <h2 class="text-lg sm:text-xl font-semibold text-txt">Gerador de Senhas Seguras</h2>
+            <p class="text-sm text-muted mt-1">Crie senhas aleatórias fortes diretamente no navegador, sem enviar dados para servidores.</p>
+          </div>
+
+          <!-- Generated Password Display -->
+          <div class="bg-bg border border-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+            <input
+              id="generated-password"
+              type="text"
+              readonly
+              aria-label="Senha gerada"
+              class="flex-1 bg-transparent font-mono text-lg sm:text-xl font-medium text-accent tracking-wider focus:outline-none select-all w-full"
+            />
+            <div class="flex items-center gap-2 shrink-0">
+              <button
+                id="btn-regen"
+                type="button"
+                class="flex-1 sm:flex-none px-3.5 py-2.5 rounded-xl bg-card hover:bg-border/60 border border-border text-txt text-sm font-medium transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                title="Gerar nova senha"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Gerar Nova
+              </button>
+              <button
+                id="btn-copy-generated"
+                type="button"
+                class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-accent hover:bg-accent-hover text-bg text-sm font-semibold transition-all active:scale-95 cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                Copiar
+              </button>
+            </div>
+          </div>
+
+          <!-- Strength Indicator -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-xs sm:text-sm">
+              <span class="text-muted">Força da senha</span>
+              <span id="strength-label" class="font-semibold text-accent">—</span>
+            </div>
+            <div class="h-2.5 w-full bg-bg rounded-full overflow-hidden border border-border">
+              <div id="strength-bar" class="h-full transition-all duration-300 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Length Slider -->
+          <div class="space-y-3 pt-2">
+            <div class="flex items-center justify-between">
+              <label for="pw-length" class="text-sm font-medium text-txt">Tamanho da senha</label>
+              <span id="pw-length-value" class="font-mono text-sm font-semibold text-accent bg-bg px-2.5 py-1 rounded-lg border border-border">16</span>
+            </div>
+            <input id="pw-length" type="range" min="8" max="32" value="16" class="w-full" />
+            <div class="flex justify-between text-xs text-muted font-mono">
+              <span>8</span>
+              <span>16</span>
+              <span>24</span>
+              <span>32</span>
+            </div>
+          </div>
+
+          <!-- Character Checkboxes -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+            <label class="flex items-center gap-3 p-3.5 rounded-xl bg-bg border border-border cursor-pointer hover:border-accent/50 transition-colors">
+              <input id="chk-upper" type="checkbox" checked class="w-4 h-4 accent-[#2dd4bf] rounded" />
+              <div>
+                <div class="text-sm font-medium text-txt">Letras Maiúsculas</div>
+                <div class="text-xs font-mono text-muted">A – Z</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-3.5 rounded-xl bg-bg border border-border cursor-pointer hover:border-accent/50 transition-colors">
+              <input id="chk-lower" type="checkbox" checked class="w-4 h-4 accent-[#2dd4bf] rounded" />
+              <div>
+                <div class="text-sm font-medium text-txt">Letras Minúsculas</div>
+                <div class="text-xs font-mono text-muted">a – z</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-3.5 rounded-xl bg-bg border border-border cursor-pointer hover:border-accent/50 transition-colors">
+              <input id="chk-numbers" type="checkbox" checked class="w-4 h-4 accent-[#2dd4bf] rounded" />
+              <div>
+                <div class="text-sm font-medium text-txt">Números</div>
+                <div class="text-xs font-mono text-muted">0 – 9</div>
+              </div>
+            </label>
+
+            <label class="flex items-center gap-3 p-3.5 rounded-xl bg-bg border border-border cursor-pointer hover:border-accent/50 transition-colors">
+              <input id="chk-symbols" type="checkbox" checked class="w-4 h-4 accent-[#2dd4bf] rounded" />
+              <div>
+                <div class="text-sm font-medium text-txt">Símbolos</div>
+                <div class="text-xs font-mono text-muted">!@#$%&*_-+=</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: COFRE (DEMO) ==================== -->
+      <section id="tab-vault" class="tab-panel hidden space-y-6">
+        <!-- Demo Warning Banner -->
+        <div class="flex items-start gap-3 bg-amber-500/10 border border-amber-500/25 rounded-2xl p-4 text-sm text-amber-200/90">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-amber-400 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
+          <div>
+            <strong class="text-amber-300">Modo Demonstração:</strong> Demonstração local (<code class="font-mono text-xs bg-black/30 px-1.5 py-0.5 rounded">localStorage</code>) — não utilize senhas reais.
+          </div>
+        </div>
+
+        <!-- Add Credential Form -->
+        <div class="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-lg shadow-black/20">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base sm:text-lg font-semibold text-txt flex items-center gap-2">
+              <span class="w-2 h-2 rounded-full bg-accent"></span>
+              Salvar credencial de demonstração
+            </h2>
+            <span id="vault-count" class="text-xs font-mono text-muted bg-bg px-2.5 py-1 rounded-md border border-border">0 itens</span>
+          </div>
+
+          <form id="vault-form" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-3">
+              <label for="vault-site" class="block text-xs text-muted mb-1.5">Site / Serviço</label>
+              <input
+                id="vault-site"
+                type="text"
+                required
+                placeholder="Ex: GitHub (Demo)"
+                class="w-full bg-bg border border-border rounded-xl px-3.5 py-2.5 text-sm text-txt placeholder-muted/60 focus:outline-none focus:border-accent transition-colors"
+              />
+            </div>
+
+            <div class="md:col-span-4">
+              <label for="vault-user" class="block text-xs text-muted mb-1.5">Usuário / E-mail</label>
+              <input
+                id="vault-user"
+                type="text"
+                required
+                placeholder="demo@exemplo.com"
+                class="w-full bg-bg border border-border rounded-xl px-3.5 py-2.5 text-sm text-txt placeholder-muted/60 focus:outline-none focus:border-accent transition-colors font-mono"
+              />
+            </div>
+
+            <div class="md:col-span-3">
+              <label for="vault-pass" class="block text-xs text-muted mb-1.5">Senha</label>
+              <input
+                id="vault-pass"
+                type="text"
+                required
+                placeholder="Senha fictícia"
+                class="w-full bg-bg border border-border rounded-xl px-3.5 py-2.5 text-sm text-txt placeholder-muted/60 focus:outline-none focus:border-accent transition-colors font-mono"
+              />
+            </div>
+
+            <div class="md:col-span-2 flex items-end">
+              <button
+                type="submit"
+                class="w-full bg-accent hover:bg-accent-hover text-bg font-semibold text-sm py-2.5 px-4 rounded-xl transition-all active:scale-95 cursor-pointer"
+              >
+                Salvar no cofre
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Vault Credentials List -->
+        <div id="vault-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-border bg-surface/60 mt-10">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted">
+        <p>LinkVault — Painel Pessoal &bull; Demonstração local (<span class="font-mono">localStorage</span>) — não utilize senhas reais.</p>
+        <p class="font-mono text-muted/80">HTML &bull; CSS &bull; JavaScript</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-xs w-full px-2 sm:px-0"></div>
+
+  <script>
+    (() => {
+      // ==========================================
+      // CONSTANTS & INITIAL SEED DATA
+      // ==========================================
+      const STORAGE_KEYS = {
+        LINKS: 'linkvault_links_v1',
+        VAULT: 'linkvault_vault_v1'
+      };
+
+      const CATEGORIES = ['Todos', 'Estudo', 'Trabalho', 'Ferramentas', 'Lazer'];
+
+      const TAG_STYLES = {
+        teal:   { label: 'Turquesa', bg: 'bg-teal-500/15',   text: 'text-teal-300',   border: 'border-teal-500/30' },
+        blue:   { label: 'Azul',     bg: 'bg-blue-500/15',   text: 'text-blue-300',   border: 'border-blue-500/30' },
+        amber:  { label: 'Âmbar',    bg: 'bg-amber-500/15',  text: 'text-amber-300',  border: 'border-amber-500/30' },
+        rose:   { label: 'Rosa',     bg: 'bg-rose-500/15',   text: 'text-rose-300',   border: 'border-rose-500/30' },
+        violet: { label: 'Violeta',  bg: 'bg-violet-500/15', text: 'text-violet-300', border: 'border-violet-500/30' }
+      };
+
+      const DEFAULT_LINKS = [
+        {
+          id: 'lnk-1',
+          title: 'MDN Web Docs',
+          url: 'https://developer.mozilla.org/pt-BR/',
+          category: 'Estudo',
+          tag: 'teal'
+        },
+        {
+          id: 'lnk-2',
+          title: 'GitHub',
+          url: 'https://github.com',
+          category: 'Trabalho',
+          tag: 'violet'
+        },
+        {
+          id: 'lnk-3',
+          title: 'Tailwind CSS Docs',
+          url: 'https://tailwindcss.com/docs',
+          category: 'Ferramentas',
+          tag: 'blue'
+        },
+        {
+          id: 'lnk-4',
+          title: 'YouTube',
+          url: 'https://www.youtube.com',
+          category: 'Lazer',
+          tag: 'rose'
+        }
+      ];
+
+      const DEFAULT_VAULT = [
+        {
+          id: 'vlt-1',
+          site: 'GitHub (Demonstração)',
+          user: 'dev.demo@linkvault.local',
+          pass: 'G!tH#b_2026_Demo'
+        },
+        {
+          id: 'vlt-2',
+          site: 'Painel OS Flow (Demo)',
+          user: 'admin@osflow.com',
+          pass: '123456'
+        }
+      ];
+
+      // ==========================================
+      // STATE
+      // ==========================================
+      let links = loadFromStorage(STORAGE_KEYS.LINKS, DEFAULT_LINKS);
+      let vault = loadFromStorage(STORAGE_KEYS.VAULT, DEFAULT_VAULT);
+      let activeCategory = 'Todos';
+      let searchQuery = '';
+      const revealedVaultIds = new Set();
+
+      // ==========================================
+      // UTILITY FUNCTIONS
+      // ==========================================
+      function loadFromStorage(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          if (raw === null) {
+            localStorage.setItem(key, JSON.stringify(fallback));
+            return [...fallback];
+          }
+          const parsed = JSON.parse(raw);
+          return Array.isArray(parsed) ? parsed : [...fallback];
+        } catch (err) {
+          console.error('Erro ao ler localStorage:', err);
+          return [...fallback];
+        }
+      }
+
+      function saveToStorage(key, data) {
+        try {
+          localStorage.setItem(key, JSON.stringify(data));
+        } catch (err) {
+          console.error('Erro ao salvar no localStorage:', err);
+          showToast('Erro ao salvar dados localmente.', 'error');
+        }
+      }
+
+      function escapeHTML(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function copyToClipboard(text, message = 'Copiado para a área de transferência!') {
+        try {
+          const textarea = document.createElement('textarea');
+          textarea.value = text;
+          textarea.style.position = 'fixed';
+          textarea.style.opacity = '0';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+          textarea.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(textarea);
+          if (ok) {
+            showToast(message, 'success');
+          } else {
+            showToast('Não foi possível copiar automaticamente.', 'error');
+          }
+          return ok;
+        } catch (err) {
+          console.error('Erro ao copiar:', err);
+          showToast('Erro ao copiar texto.', 'error');
+          return false;
+        }
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const borderColor = type === 'error' ? 'border-rose-500/40' : type === 'info' ? 'border-blue-500/40' : 'border-accent/40';
+        const dotColor = type === 'error' ? 'bg-rose-400' : type === 'info' ? 'bg-blue-400' : 'bg-accent';
+
+        toast.className = `toast-enter pointer-events-auto flex items-center gap-2.5 bg-card border ${borderColor} text-txt text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xl shadow-black/40`;
+        toast.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span><span>${escapeHTML(message)}</span>`;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.transition = 'opacity 0.25s ease, transform 0.25s ease';
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 260);
+        }, 2400);
+      }
+
+      function formatHostname(url) {
+        try {
+          return new URL(url).hostname.replace(/^www\./, '');
+        } catch {
+          return url;
+        }
+      }
+
+      // ==========================================
+      // TAB NAVIGATION
+      // ==========================================
+      const tabButtons = document.querySelectorAll('.tab-btn');
+      const tabPanels = {
+        links: document.getElementById('tab-links'),
+        generator: document.getElementById('tab-generator'),
+        vault: document.getElementById('tab-vault')
+      };
+
+      function switchTab(tabName) {
+        tabButtons.forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.classList.toggle('bg-accent', isActive);
+          btn.classList.toggle('text-bg', isActive);
+          btn.classList.toggle('font-semibold', isActive);
+          btn.classList.toggle('text-muted', !isActive);
+          btn.classList.toggle('hover:text-txt', !isActive);
+        });
+
+        Object.entries(tabPanels).forEach(([name, panel]) => {
+          panel.classList.toggle('hidden', name !== tabName);
+        });
+      }
+
+      tabButtons.forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // ==========================================
+      // TAB 1: MEUS LINKS
+      // ==========================================
+      const linkForm = document.getElementById('link-form');
+      const linkTitleInput = document.getElementById('link-title');
+      const linkUrlInput = document.getElementById('link-url');
+      const linkCategoryInput = document.getElementById('link-category');
+      const linkTagInput = document.getElementById('link-tag');
+      const linkSearchInput = document.getElementById('link-search');
+      const categoryFiltersEl = document.getElementById('category-filters');
+      const linksGridEl = document.getElementById('links-grid');
+      const linksCountEl = document.getElementById('links-count');
+
+      function renderCategoryFilters() {
+        categoryFiltersEl.innerHTML = CATEGORIES.map(cat => {
+          const active = cat === activeCategory;
+          return `
+            <button
+              type="button"
+              data-category="${cat}"
+              class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium border transition-all cursor-pointer ${
+                active
+                  ? 'bg-accent/15 text-accent border-accent/40'
+                  : 'bg-card text-muted border-border hover:text-txt hover:border-border/80'
+              }"
+            >
+              ${cat}
+            </button>
+          `;
+        }).join('');
+
+        categoryFiltersEl.querySelectorAll('button').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeCategory = btn.dataset.category;
+            renderCategoryFilters();
+            renderLinks();
+          });
+        });
+      }
+
+      function renderLinks() {
+        const q = searchQuery.trim().toLowerCase();
+        const filtered = links.filter(item => {
+          const matchesCat = activeCategory === 'Todos' || item.category === activeCategory;
+          const matchesQuery =
+            !q ||
+            item.title.toLowerCase().includes(q) ||
+            item.url.toLowerCase().includes(q) ||
+            item.category.toLowerCase().includes(q);
+          return matchesCat && matchesQuery;
+        });
+
+        linksCountEl.textContent = `${links.length} ${links.length === 1 ? 'link' : 'links'}`;
+
+        if (filtered.length === 0) {
+          linksGridEl.innerHTML = `
+            <div class="col-span-full bg-card border border-dashed border-border rounded-2xl p-10 text-center">
+              <p class="text-sm text-muted">Nenhum link encontrado para este filtro.</p>
+            </div>
+          `;
+          return;
+        }
+
+        linksGridEl.innerHTML = filtered.map(item => {
+          const tag = TAG_STYLES[item.tag] || TAG_STYLES.teal;
+          const host = formatHostname(item.url);
+          return `
+            <article class="group bg-card border border-border hover:border-accent/40 rounded-2xl p-5 flex flex-col justify-between gap-4 transition-all shadow-md shadow-black/15">
+              <div class="space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium border ${tag.bg} ${tag.text} ${tag.border}">
+                    ${escapeHTML(item.category)}
+                  </span>
+                  <span class="text-[11px] font-mono text-muted/70 truncate max-w-[140px]">${escapeHTML(host)}</span>
+                </div>
+                <div>
+                  <h3 class="text-base font-semibold text-txt leading-snug break-words">${escapeHTML(item.title)}</h3>
+                  <p class="text-xs font-mono text-muted mt-1 truncate" title="${escapeHTML(item.url)}">${escapeHTML(item.url)}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 pt-3 border-t border-border/70">
+                <button
+                  type="button"
+                  data-copy-link="${item.id}"
+                  class="flex-1 bg-bg hover:bg-accent/15 hover:text-accent hover:border-accent/30 border border-border text-txt text-xs font-medium py-2 px-3 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                  </svg>
+                  Copiar
+                </button>
+                <a
+                  href="${escapeHTML(item.url)}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="bg-bg hover:bg-border/60 border border-border text-txt text-xs font-medium py-2 px-3 rounded-lg transition-colors flex items-center justify-center gap-1"
+                  title="Abrir em nova aba"
+                >
+                  Abrir
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+                  </svg>
+                </a>
+                <button
+                  type="button"
+                  data-delete-link="${item.id}"
+                  class="bg-bg hover:bg-rose-500/15 hover:text-rose-400 hover:border-rose-500/30 border border-border text-muted p-2 rounded-lg transition-colors cursor-pointer"
+                  title="Excluir link"
+                  aria-label="Excluir link"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        // Bind card button events
+        linksGridEl.querySelectorAll('[data-copy-link]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = links.find(l => l.id === btn.dataset.copyLink);
+            if (!item) return;
+            const copied = copyToClipboard(item.url, 'Link copiado!');
+            if (copied) {
+              const originalHTML = btn.innerHTML;
+              btn.innerHTML = 'Copiado!';
+              btn.classList.add('text-accent', 'border-accent/40', 'bg-accent/15');
+              setTimeout(() => {
+                btn.innerHTML = originalHTML;
+                btn.classList.remove('text-accent', 'border-accent/40', 'bg-accent/15');
+              }, 1400);
+            }
+          });
+        });
+
+        linksGridEl.querySelectorAll('[data-delete-link]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            links = links.filter(l => l.id !== btn.dataset.deleteLink);
+            saveToStorage(STORAGE_KEYS.LINKS, links);
+            renderLinks();
+            showToast('Link excluído.', 'info');
+          });
+        });
+      }
+
+      linkForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const title = linkTitleInput.value.trim();
+        let url = linkUrlInput.value.trim();
+        if (!title || !url) return;
+
+        if (!/^https?:\/\//i.test(url)) {
+          url = 'https://' + url;
+        }
+
+        const newLink = {
+          id: 'lnk-' + Date.now(),
+          title,
+          url,
+          category: linkCategoryInput.value,
+          tag: linkTagInput.value
+        };
+
+        links.unshift(newLink);
+        saveToStorage(STORAGE_KEYS.LINKS, links);
+        linkForm.reset();
+        renderLinks();
+        showToast('Link salvo com sucesso!', 'success');
+      });
+
+      linkSearchInput.addEventListener('input', e => {
+        searchQuery = e.target.value;
+        renderLinks();
+      });
+
+      // ==========================================
+      // TAB 2: GERADOR DE SENHAS
+      // ==========================================
+      const generatedInput = document.getElementById('generated-password');
+      const pwLengthSlider = document.getElementById('pw-length');
+      const pwLengthValue = document.getElementById('pw-length-value');
+      const chkUpper = document.getElementById('chk-upper');
+      const chkLower = document.getElementById('chk-lower');
+      const chkNumbers = document.getElementById('chk-numbers');
+      const chkSymbols = document.getElementById('chk-symbols');
+      const strengthBar = document.getElementById('strength-bar');
+      const strengthLabel = document.getElementById('strength-label');
+      const btnRegen = document.getElementById('btn-regen');
+      const btnCopyGenerated = document.getElementById('btn-copy-generated');
+
+      const CHAR_SETS = {
+        upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        lower: 'abcdefghijklmnopqrstuvwxyz',
+        numbers: '0123456789',
+        symbols: '!@#$%&*_-+='
+      };
+
+      function generatePassword() {
+        const length = Number(pwLengthSlider.value);
+        pwLengthValue.textContent = length;
+
+        let charset = '';
+        let activeSets = 0;
+
+        if (chkUpper.checked)   { charset += CHAR_SETS.upper;   activeSets++; }
+        if (chkLower.checked)   { charset += CHAR_SETS.lower;   activeSets++; }
+        if (chkNumbers.checked) { charset += CHAR_SETS.numbers; activeSets++; }
+        if (chkSymbols.checked) { charset += CHAR_SETS.symbols; activeSets++; }
+
+        if (!charset) {
+          chkLower.checked = true;
+          charset = CHAR_SETS.lower;
+          activeSets = 1;
+          showToast('Pelo menos um conjunto deve ficar ativo.', 'info');
+        }
+
+        const array = new Uint32Array(length);
+        crypto.getRandomValues(array);
+
+        let password = '';
+        for (let i = 0; i < length; i++) {
+          password += charset[array[i] % charset.length];
+        }
+
+        generatedInput.value = password;
+        updateStrengthMeter(length, activeSets);
+      }
+
+      function updateStrengthMeter(length, activeSets) {
+        let score = 0;
+        if (length >= 8) score += 1;
+        if (length >= 12) score += 1;
+        if (length >= 16) score += 1;
+        if (length >= 24) score += 1;
+        score += activeSets; // max 4 + 4 = 8
+
+        let label = 'Fraca';
+        let width = '25%';
+        let color = '#f43f5e';
+        let textClass = 'text-rose-400';
+
+        if (score >= 7) {
+          label = 'Muito Forte';
+          width = '100%';
+          color = '#2dd4bf';
+          textClass = 'text-accent';
+        } else if (score >= 5) {
+          label = 'Forte';
+          width = '75%';
+          color = '#10b981';
+          textClass = 'text-emerald-400';
+        } else if (score >= 4) {
+          label = 'Média';
+          width = '50%';
+          color = '#f59e0b';
+          textClass = 'text-amber-400';
+        }
+
+        strengthBar.style.width = width;
+        strengthBar.style.backgroundColor = color;
+        strengthLabel.textContent = label;
+        strengthLabel.className = `font-semibold ${textClass}`;
+      }
+
+      [pwLengthSlider, chkUpper, chkLower, chkNumbers, chkSymbols].forEach(el => {
+        el.addEventListener('input', generatePassword);
+        el.addEventListener('change', generatePassword);
+      });
+
+      btnRegen.addEventListener('click', generatePassword);
+      btnCopyGenerated.addEventListener('click', () => {
+        if (generatedInput.value) {
+          copyToClipboard(generatedInput.value, 'Senha copiada!');
+        }
+      });
+
+      // ==========================================
+      // TAB 3: COFRE (DEMO)
+      // ==========================================
+      const vaultForm = document.getElementById('vault-form');
+      const vaultSiteInput = document.getElementById('vault-site');
+      const vaultUserInput = document.getElementById('vault-user');
+      const vaultPassInput = document.getElementById('vault-pass');
+      const vaultListEl = document.getElementById('vault-list');
+      const vaultCountEl = document.getElementById('vault-count');
+
+      function renderVault() {
+        vaultCountEl.textContent = `${vault.length} ${vault.length === 1 ? 'item' : 'itens'}`;
+
+        if (vault.length === 0) {
+          vaultListEl.innerHTML = `
+            <div class="col-span-full bg-card border border-dashed border-border rounded-2xl p-10 text-center">
+              <p class="text-sm text-muted">Nenhuma credencial salva no cofre de demonstração.</p>
+            </div>
+          `;
+          return;
+        }
+
+        vaultListEl.innerHTML = vault.map(item => {
+          const isVisible = revealedVaultIds.has(item.id);
+          const displayPass = isVisible ? escapeHTML(item.pass) : '••••••••••••';
+          return `
+            <article class="bg-card border border-border rounded-2xl p-5 flex flex-col gap-4 shadow-md shadow-black/15">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h3 class="text-base font-semibold text-txt">${escapeHTML(item.site)}</h3>
+                  <p class="text-xs font-mono text-muted mt-0.5 break-all">${escapeHTML(item.user)}</p>
+                </div>
+                <button
+                  type="button"
+                  data-delete-vault="${item.id}"
+                  class="bg-bg hover:bg-rose-500/15 hover:text-rose-400 hover:border-rose-500/30 border border-border text-muted p-2 rounded-lg transition-colors cursor-pointer shrink-0"
+                  title="Excluir credencial"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="bg-bg border border-border rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                <span class="font-mono text-sm ${isVisible ? 'text-accent' : 'text-muted'} truncate select-all">${displayPass}</span>
+                <button
+                  type="button"
+                  data-toggle-vault="${item.id}"
+                  class="text-muted hover:text-txt p-1 rounded-md transition-colors cursor-pointer shrink-0"
+                  title="${isVisible ? 'Esconder senha' : 'Mostrar senha'}"
+                >
+                  ${isVisible
+                    ? `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" /></svg>`
+                    : `<svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>`
+                  }
+                </button>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button
+                  type="button"
+                  data-copy-user="${item.id}"
+                  class="flex-1 bg-bg hover:bg-border/60 border border-border text-txt text-xs font-medium py-2 px-3 rounded-lg transition-colors cursor-pointer"
+                >
+                  Copiar usuário
+                </button>
+                <button
+                  type="button"
+                  data-copy-pass="${item.id}"
+                  class="flex-1 bg-accent/10 hover:bg-accent/20 border border-accent/30 text-accent text-xs font-medium py-2 px-3 rounded-lg transition-colors cursor-pointer"
+                >
+                  Copiar senha
+                </button>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        // Bind vault actions
+        vaultListEl.querySelectorAll('[data-toggle-vault]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.toggleVault;
+            if (revealedVaultIds.has(id)) {
+              revealedVaultIds.delete(id);
+            } else {
+              revealedVaultIds.add(id);
+            }
+            renderVault();
+          });
+        });
+
+        vaultListEl.querySelectorAll('[data-copy-user]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = vault.find(v => v.id === btn.dataset.copyUser);
+            if (item) copyToClipboard(item.user, 'Usuário copiado!');
+          });
+        });
+
+        vaultListEl.querySelectorAll('[data-copy-pass]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = vault.find(v => v.id === btn.dataset.copyPass);
+            if (item) copyToClipboard(item.pass, 'Senha copiada!');
+          });
+        });
+
+        vaultListEl.querySelectorAll('[data-delete-vault]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.deleteVault;
+            vault = vault.filter(v => v.id !== id);
+            revealedVaultIds.delete(id);
+            saveToStorage(STORAGE_KEYS.VAULT, vault);
+            renderVault();
+            showToast('Credencial excluída.', 'info');
+          });
+        });
+      }
+
+      vaultForm.addEventListener('submit', e => {
+        e.preventDefault();
+        const site = vaultSiteInput.value.trim();
+        const user = vaultUserInput.value.trim();
+        const pass = vaultPassInput.value;
+        if (!site || !user || !pass) return;
+
+        vault.unshift({
+          id: 'vlt-' + Date.now(),
+          site,
+          user,
+          pass
+        });
+
+        saveToStorage(STORAGE_KEYS.VAULT, vault);
+        vaultForm.reset();
+        renderVault();
+        showToast('Credencial salva no cofre!', 'success');
+      });
+
+      // ==========================================
+      // INITIALIZATION
+      // ==========================================
+      switchTab('links');
+      renderCategoryFilters();
+      renderLinks();
+      generatePassword();
+      renderVault();
+    })();
+  </script>
+</body>
+</html>
